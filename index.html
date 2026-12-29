@@ -1637,12 +1637,11 @@ body {
       </div>
       <p class="cert-cheer" id="certCheer">오늘도 말씀과 함께한 귀한 걸음이에요.<br>목장원분들과 기쁨을 나눠 보세요!</p>
       <div class="cert-name-row" id="certNameRow">
-        <input type="text" class="cert-name-input" id="certNameInput" maxlength="16" placeholder="내 이름/별명 (선택)">
+        <input type="text" class="cert-name-input" id="certNameInput" maxlength="16" placeholder="내 이름/별명 (한 번만 입력)">
+        <button type="button" class="row-cert-btn" id="certEditNameBtn" style="display:none;background:rgba(255,255,255,0.14);color:#FFF8E7;border-color:rgba(224,180,99,0.5);">이름 변경</button>
       </div>
       <div class="cert-actions" id="certActions">
         <button type="button" class="cert-btn primary" id="certShareImg">🖼️ 인증 이미지 카톡 공유/저장</button>
-        <button type="button" class="cert-btn secondary" id="certCopyMsg">💬 카톡 축하 문구 복사</button>
-        <button type="button" class="cert-btn ghost" id="certCopyLink">🔗 인증 페이지 링크 복사</button>
       </div>
       <div class="cert-actions" id="certSharedActions" style="display:none">
         <button type="button" class="cert-btn primary" id="certJoinBtn">📖 나도 함께 읽기 (체크리스트 열기)</button>
@@ -1927,8 +1926,21 @@ function openCertModal(n, opts = {}) {
   currentCertSharedDone = opts.done != null ? opts.done : null;
 
   const input = document.getElementById("certNameInput");
-  input.value = localStorage.getItem("certName") || "";
-  document.getElementById("certNameRow").style.display = currentCertSharedMode ? "none" : "flex";
+  const editBtn = document.getElementById("certEditNameBtn");
+  const savedName = (localStorage.getItem("certName") || "").trim();
+  input.value = savedName;
+  if (currentCertSharedMode) {
+    document.getElementById("certNameRow").style.display = "none";
+  } else {
+    document.getElementById("certNameRow").style.display = "flex";
+    if (savedName) {
+      input.style.display = "none";
+      editBtn.style.display = "inline-block";
+    } else {
+      input.style.display = "inline-block";
+      editBtn.style.display = "none";
+    }
+  }
   document.getElementById("certActions").style.display = currentCertSharedMode ? "none" : "flex";
   document.getElementById("certSharedActions").style.display = currentCertSharedMode ? "flex" : "none";
   setCertToast("");
@@ -2149,33 +2161,46 @@ async function shareOrSaveCertImage() {
   setCertToast("인증 이미지를 저장했어요! 카톡방에 올려 주세요.");
 }
 
+function saveCertNameFromInput() {
+  const v = (document.getElementById("certNameInput").value || "").trim();
+  if (v) localStorage.setItem("certName", v);
+  else localStorage.removeItem("certName");
+  updateCertPreview();
+}
+
 function initCertHandlers() {
-  document.getElementById("certClose").onclick = closeCertModal;
+  document.getElementById("certClose").onclick = () => {
+    saveCertNameFromInput();
+    closeCertModal();
+  };
   document.getElementById("certModal").addEventListener("click", (e) => {
-    if (e.target.id === "certModal") closeCertModal();
+    if (e.target.id === "certModal") {
+      saveCertNameFromInput();
+      closeCertModal();
+    }
   });
-  document.getElementById("certNameInput").addEventListener("input", (e) => {
-    const v = e.target.value.trim();
-    if (v) localStorage.setItem("certName", v);
-    else localStorage.removeItem("certName");
-    updateCertPreview();
+  const nameInput = document.getElementById("certNameInput");
+  const editBtn = document.getElementById("certEditNameBtn");
+  nameInput.addEventListener("input", saveCertNameFromInput);
+  nameInput.addEventListener("change", saveCertNameFromInput);
+  nameInput.addEventListener("blur", () => {
+    saveCertNameFromInput();
+    const v = nameInput.value.trim();
+    if (v && !currentCertSharedMode) {
+      nameInput.style.display = "none";
+      editBtn.style.display = "inline-block";
+    }
   });
-  document.getElementById("certShareImg").onclick = shareOrSaveCertImage;
+  editBtn.onclick = () => {
+    nameInput.style.display = "inline-block";
+    editBtn.style.display = "none";
+    nameInput.focus();
+  };
+  document.getElementById("certShareImg").onclick = () => {
+    saveCertNameFromInput();
+    shareOrSaveCertImage();
+  };
   document.getElementById("certSharedImgBtn").onclick = shareOrSaveCertImage;
-  document.getElementById("certCopyMsg").onclick = async () => {
-    if (!currentCertSession) return;
-    const name = (document.getElementById("certNameInput").value || "").trim();
-    const txt = getCertShareText(currentCertSession, name, getTotalDoneCount());
-    const ok = await copyTextSafe(txt);
-    setCertToast(ok ? "축하 문구가 복사됐어요! 카톡에 붙여넣기 하세요." : "복사에 실패했어요. 직접 선택해 복사해 주세요.");
-  };
-  document.getElementById("certCopyLink").onclick = async () => {
-    if (!currentCertSession) return;
-    const name = (document.getElementById("certNameInput").value || "").trim();
-    const url = getCertShareUrl(currentCertSession, name, getTotalDoneCount());
-    const ok = await copyTextSafe(url);
-    setCertToast(ok ? "인증 페이지 링크가 복사됐어요! 카톡에 보내 보세요." : "복사에 실패했어요. 주소창을 이용해 주세요.");
-  };
   document.getElementById("certJoinBtn").onclick = closeCertModal;
 
   // Check if opened via a shared ?cert=N link
