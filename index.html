@@ -26,8 +26,6 @@
   --cream-line: #E2D9C5;
   --ink: #17233B;
   --ink-muted: #52607A;
-  --stamp: #B45309;
-  --stamp-bg: #FEF3C7;
   --ok: #15803D;
   --ok-bg: #DCFCE7;
 }
@@ -194,78 +192,6 @@ body {
 }
 .yt-link:active { background: rgba(255, 255, 255, 0.18); }
 
-/* Stamp page */
-.stamps-panel {
-  margin-top: 14px;
-  background: var(--cream);
-  color: var(--ink);
-  border-radius: 20px;
-  padding: 16px 14px 14px;
-}
-.panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.panel-head h2 {
-  margin: 0;
-  font-family: Hahmlet, Pretendard, serif;
-  font-size: 17px;
-  color: var(--navy);
-}
-.panel-note {
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-.stamp-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-@media (min-width: 640px) {
-  .stamp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
-.stamp {
-  background: #FFFFFF;
-  border: 2px dashed #C7BBA3;
-  border-radius: 50%;
-  aspect-ratio: 1 / 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  text-align: center;
-  cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
-  color: var(--ink);
-  font-family: Pretendard, sans-serif;
-}
-.stamp:active { transform: scale(0.95); }
-.stamp.earned {
-  border: 2.5px solid var(--stamp);
-  background: var(--stamp-bg);
-  color: #78350F;
-}
-.stamp-name {
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-.stamp-prog {
-  margin-top: 3px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-muted);
-}
-.stamp.earned .stamp-prog { color: #92400E; }
-.stamp-goal {
-  margin-top: 1px;
-  font-size: 10px;
-  color: #6B7280;
-}
 
 /* Checklist sheet */
 .sheet {
@@ -838,14 +764,6 @@ body {
       <a class="yt-link" href="https://www.youtube.com/@PRS">공동체성경읽기 채널</a>
       <a class="yt-link" href="https://www.youtube.com/playlist?list=PLVcVykBcFZTRw1ZxIhIQ9uuAU6lU_PvDB">구약 개관 41개</a>
     </div>
-  </section>
-
-  <section class="stamps-panel">
-    <div class="panel-head">
-      <h2>완독 도장</h2>
-      <span class="panel-note">수지 1층 · 분당 8층 안내데스크</span>
-    </div>
-    <div class="stamp-grid" id="stampGrid"></div>
   </section>
 
   <section class="sheet">
@@ -1542,29 +1460,6 @@ function render() {
     g.style.display = (Number(g.dataset.n) === ss.n) ? "flex" : "none";
   });
 
-  // Stamps
-  const stampGrid = document.getElementById("stampGrid");
-  stampGrid.innerHTML = "";
-  for (const sec of SECTIONS) {
-    const items = SESSIONS.filter(s => s.s === sec.id);
-    const done = items.filter(s => isDone(s.n)).length;
-    const earned = done === items.length;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "stamp" + (earned ? " earned" : "");
-    btn.innerHTML = `
-      <div class="stamp-name">${sec.name}</div>
-      <div class="stamp-prog">${earned ? "완독!" : done + "/" + items.length}</div>
-      <div class="stamp-goal">목표 ${sec.goal}</div>
-    `;
-    btn.onclick = () => {
-      activeTab = sec.id;
-      sessionStorage.setItem("tab", activeTab);
-      render();
-      document.querySelector(".sheet").scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    stampGrid.appendChild(btn);
-  }
 
   // Tabs
   const tabsEl = document.getElementById("tabs");
